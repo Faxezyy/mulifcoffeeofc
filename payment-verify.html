@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verifikasi Pembayaran AI — Mulih Coffee</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;800;900&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brown:       #4a2c0a;
+      --brown-mid:   #7a4418;
+      --brown-light: #c07c3a;
+      --cream:       #fff8ee;
+      --cream-dark:  #f5e8cb;
+      --red:         #e63030;
+      --yellow:      #ffd234;
+      --green:       #2db86c;
+      --black:       #1a1008;
+      --shadow:      4px 4px 0px var(--black);
+      --border:      3px solid var(--black);
+      --radius:      12px;
+      --radius-lg:   20px;
+      --font-title:  'Bangers', cursive;
+      --font-body:   'Nunito', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--brown);
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    /* BG DOTS */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: radial-gradient(circle, rgba(255,210,52,0.12) 2px, transparent 2px);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      max-width: 680px; margin: 0 auto 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar-logo {
+      font-family: var(--font-title);
+      font-size: 28px; color: var(--yellow);
+      text-decoration: none;
+    }
+    .topbar-logo span { font-size: 14px; color: var(--cream-dark); font-family: var(--font-body); font-weight: 600; display: block; line-height: 1; }
+    .btn-back {
+      padding: 8px 16px;
+      background: transparent; color: var(--yellow);
+      border: 2px solid var(--yellow); border-radius: var(--radius);
+      font-weight: 700; font-size: 13px; cursor: pointer;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .btn-back:hover { background: var(--yellow); color: var(--brown); }
+
+    /* MAIN CARD */
+    .main-card {
+      max-width: 680px; margin: 0 auto;
+      background: var(--cream);
+      border: var(--border); border-radius: var(--radius-lg);
+      box-shadow: 8px 8px 0 var(--yellow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: var(--brown-mid);
+      padding: 24px 28px;
+      border-bottom: var(--border);
+    }
+    .card-header h1 {
+      font-family: var(--font-title);
+      font-size: 32px; color: var(--yellow);
+      letter-spacing: 1px;
+    }
+    .card-header p {
+      font-size: 14px; color: var(--cream-dark);
+      margin-top: 6px; line-height: 1.5;
+    }
+    .ai-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--yellow); color: var(--brown);
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 800;
+      border: 2px solid var(--brown);
+      margin-bottom: 8px;
+    }
+    .ai-dot {
+      width: 8px; height: 8px; background: var(--brown);
+      border-radius: 50%;
+      animation: pulse 1.2s ease infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+
+    .card-body { padding: 28px; }
+
+    /* STEP INDICATOR */
+    .steps {
+      display: flex; gap: 0; margin-bottom: 28px;
+      border: var(--border); border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .step {
+      flex: 1; padding: 10px 8px; text-align: center;
+      font-size: 12px; font-weight: 700;
+      background: var(--cream-dark); color: #888;
+      border-right: 2px solid var(--black);
+      transition: all 0.3s;
+    }
+    .step:last-child { border-right: none; }
+    .step.active { background: var(--brown); color: var(--yellow); }
+    .step.done { background: var(--green); color: white; }
+    .step-num { display: block; font-family: var(--font-title); font-size: 18px; line-height: 1; }
+
+    /* ORDER CODE INPUT */
+    .field-group { margin-bottom: 20px; }
+    .field-label { font-weight: 800; font-size: 14px; margin-bottom: 8px; display: block; }
+    .field-input {
+      width: 100%; padding: 12px 16px;
+      border: var(--border); border-radius: var(--radius);
+      font-family: var(--font-body); font-size: 15px;
+      background: white; outline: none;
+      transition: all 0.2s;
+    }
+    .field-input:focus { border-color: var(--brown-light); box-shadow: 3px 3px 0 var(--brown-light); }
+
+    /* NOMINAL INPUT */
+    .nominal-wrap {
+      display: grid; grid-template-columns: auto 1fr;
+      border: var(--border); border-radius: var(--radius);
+      overflow: hidden; background: white;
+      transition: all 0.2s;
+    }
+    .nominal-wrap:focus-within { border-color: var(--brown-light); box-shadow: 3px 3px 0 var(--brown-light); }
+    .nominal-prefix {
+      padding: 12px 16px;
+      background: var(--cream-dark);
+      font-weight: 800; font-size: 15px;
+      border-right: var(--border);
+    }
+    .nominal-wrap input {
+      border: none; outline: none;
+      padding: 12px 16px;
+      font-family: var(--font-body); font-size: 15px;
+      width: 100%; background: transparent;
+    }
+
+    /* UPLOAD AREA */
+    .upload-zone {
+      border: 3px dashed var(--brown-light);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: white;
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--brown);
+      background: var(--cream-dark);
+      transform: scale(1.01);
+    }
+    .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .upload-icon { font-size: 48px; margin-bottom: 12px; }
+    .upload-title { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+    .upload-hint { font-size: 13px; color: #888; }
+
+    .upload-preview {
+      margin-top: 16px;
+      position: relative; display: none;
+    }
+    .upload-preview img {
+      width: 100%; border-radius: var(--radius);
+      border: var(--border); max-height: 300px;
+      object-fit: contain; background: #f0f0f0;
+    }
+    .btn-remove {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--red); color: white;
+      border: 2px solid var(--black); border-radius: 8px;
+      padding: 4px 10px; font-weight: 700; font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* VERIFY BUTTON */
+    .btn-verify-ai {
+      width: 100%; padding: 16px;
+      background: var(--brown); color: var(--yellow);
+      border: var(--border); border-radius: var(--radius);
+      font-family: var(--font-title); font-size: 24px;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: var(--shadow);
+      margin-top: 8px;
+    }
+    .btn-verify-ai:hover:not(:disabled) { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--black); }
+    .btn-verify-ai:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* LOADING STATE */
+    .verify-loading {
+      display: none;
+      text-align: center; padding: 32px;
+    }
+    .verify-loading.show { display: block; }
+    .loading-spinner {
+      font-size: 48px;
+      animation: spin 1s linear infinite;
+      display: block; margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-text { font-family: var(--font-title); font-size: 22px; color: var(--brown); }
+    .loading-sub { font-size: 13px; color: #888; margin-top: 6px; }
+
+    /* RESULT BOX */
+    .result-box {
+      display: none;
+      border: var(--border); border-radius: var(--radius-lg);
+      overflow: hidden; margin-top: 8px;
+    }
+    .result-box.show { display: block; }
+
+    .result-header {
+      padding: 16px 20px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .result-header.success { background: var(--green); color: white; }
+    .result-header.fail { background: var(--red); color: white; }
+    .result-header.warning { background: var(--yellow); color: var(--brown); }
+    .result-icon { font-size: 32px; }
+    .result-title { font-family: var(--font-title); font-size: 22px; }
+    .result-subtitle { font-size: 13px; opacity: 0.9; }
+
+    .result-body { padding: 20px; background: white; }
+    .result-row {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      padding: 8px 0; border-bottom: 2px solid var(--cream-dark);
+      gap: 12px;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-key { font-size: 13px; color: #888; font-weight: 600; min-width: 120px; }
+    .result-val { font-weight: 800; font-size: 14px; text-align: right; }
+    .result-val.green { color: var(--green); }
+    .result-val.red { color: var(--red); }
+    .result-val.yellow { color: var(--brown-mid); }
+
+    .ai-reasoning {
+      background: var(--cream-dark);
+      border: 2px solid var(--cream-dark);
+      border-radius: var(--radius);
+      padding: 14px; margin-top: 16px;
+    }
+    .ai-reasoning-label { font-size: 12px; font-weight: 800; color: #888; margin-bottom: 6px; }
+    .ai-reasoning-text { font-size: 13px; line-height: 1.6; color: var(--black); }
+
+    /* CONFIDENCE BAR */
+    .confidence-wrap { margin-top: 12px; }
+    .confidence-label { font-size: 12px; font-weight: 700; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .confidence-bar {
+      height: 10px; background: var(--cream-dark);
+      border-radius: 10px; border: 2px solid var(--black);
+      overflow: hidden;
+    }
+    .confidence-fill {
+      height: 100%; background: var(--green);
+      border-radius: 8px; transition: width 1s ease;
+    }
+    .confidence-fill.medium { background: var(--yellow); }
+    .confidence-fill.low { background: var(--red); }
+
+    /* RESULT ACTIONS */
+    .result-actions {
+      display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .btn-save {
+      flex: 1; padding: 12px;
+      background: var(--green); color: white;
+      border: var(--border); border-radius: var(--radius);
+      font-weight: 800; font-size: 14px; cursor: pointer;
+      transition: all 0.2s; box-shadow: var(--shadow);
+    }
+    .btn-save:hover { transform: translate(-2px,-2px); }
+    .btn-retry {
+      flex: 1; padding: 12px;
+      background: var(--cream-dark); color: var(--brown);
+      border: var(--border); border-radius: var(--radius);
+      font-weight: 800; font-size: 14px; cursor: pointer;
+      transition: all 0.2s; box-shadow: var(--shadow);
+    }
+    .btn-retry:hover { transform: translate(-2px,-2px); }
+
+    /* HISTORY */
+    .history-section { margin-top: 28px; }
+    .section-title-sm {
+      font-family: var(--font-title); font-size: 22px;
+      color: var(--brown); margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .history-empty { text-align: center; padding: 24px; color: #888; font-size: 14px; }
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px;
+      background: white; border: var(--border); border-radius: var(--radius);
+      box-shadow: 3px 3px 0 var(--black); gap: 12px;
+    }
+    .history-item:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--black); }
+    .history-left { flex: 1; }
+    .history-code { font-weight: 800; font-size: 14px; font-family: monospace; }
+    .history-time { font-size: 12px; color: #888; }
+    .history-nominal { font-weight: 800; color: var(--brown); white-space: nowrap; }
+    .badge-sm {
+      padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 700; border: 2px solid currentColor;
+    }
+    .badge-ok   { color: var(--green); background: #e8f9ee; }
+    .badge-fail { color: var(--red);   background: #fde8e8; }
+    .badge-warn { color: #c07c00;      background: #fff8e0; }
+
+    /* DIVIDER */
+    .divider { border: none; border-top: 2px dashed var(--cream-dark); margin: 24px 0; }
+
+    /* INFO BOX */
+    .info-box {
+      background: #e8eeff; border: 2px solid #1a5fbd;
+      border-radius: var(--radius); padding: 14px 16px;
+      font-size: 13px; line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .info-box strong { color: #1a5fbd; }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--brown); color: var(--yellow);
+      padding: 12px 24px; border-radius: var(--radius);
+      border: var(--border); font-weight: 700; font-size: 14px;
+      transition: transform 0.3s ease; z-index: 9999;
+      white-space: nowrap; box-shadow: var(--shadow);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      .card-body { padding: 20px 16px; }
+      .result-row { flex-direction: column; gap: 2px; }
+      .result-val { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="topbar-logo">
+    ☕ MULIH
+    <span>Verifikasi Pembayaran AI</span>
+  </a>
+  <a href="index.html" class="btn-back">← Kembali</a>
+</div>
+
+<div class="main-card">
+  <div class="card-header">
+    <div class="ai-badge"><div class="ai-dot"></div> AI POWERED</div>
+    <h1>🔍 VERIFIKASI PEMBAYARAN</h1>
+    <p>Upload bukti transfer atau screenshot QRIS kamu — AI akan otomatis baca dan verifikasi nominal pembayaran!</p>
+  </div>
+  <div class="card-body">
+
+    <!-- STEPS -->
+    <div class="steps">
+      <div class="step active" id="step1"><span class="step-num">1</span>Input Data</div>
+      <div class="step" id="step2"><span class="step-num">2</span>Upload Bukti</div>
+      <div class="step" id="step3"><span class="step-num">3</span>Hasil AI</div>
+    </div>
+
+    <!-- INFO -->
+    <div class="info-box">
+      💡 <strong>Cara kerja:</strong> AI akan menganalisis foto bukti transfer/QRIS kamu, membaca nominal, nama pengirim, dan memverifikasi apakah sesuai dengan total order. Proses <strong>± 5-10 detik</strong>.
+    </div>
+
+    <!-- FORM SECTION -->
+    <div id="formSection">
+      <!-- Kode Order -->
+      <div class="field-group">
+        <label class="field-label">📋 Kode Verifikasi Order</label>
+        <input type="text" class="field-input" id="orderCodeInput" placeholder="Contoh: VC-A1B2C3D4" />
+      </div>
+
+      <!-- Nominal -->
+      <div class="field-group">
+        <label class="field-label">💰 Total Nominal yang Dibayar (Rp)</label>
+        <div class="nominal-wrap">
+          <div class="nominal-prefix">Rp</div>
+          <input type="number" id="nominalInput" placeholder="Contoh: 45000" min="0" />
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <div class="field-group">
+        <label class="field-label">📸 Upload Bukti Pembayaran</label>
+        <div class="upload-zone" id="uploadZone">
+          <input type="file" id="fileInput" accept="image/*" />
+          <div class="upload-icon">🖼️</div>
+          <div class="upload-title">Klik atau drag gambar ke sini</div>
+          <div class="upload-hint">Format: JPG, PNG, JPEG • Max 10MB<br/>Bisa dari screenshot, foto struk, atau bukti QRIS</div>
+        </div>
+        <div class="upload-preview" id="uploadPreview">
+          <img id="previewImg" src="" alt="Preview" />
+          <button class="btn-remove" onclick="clearUpload()">✕ Hapus</button>
+        </div>
+      </div>
+
+      <button class="btn-verify-ai" id="verifyBtn" onclick="runVerification()" disabled>
+        🤖 VERIFIKASI DENGAN AI
+      </button>
+    </div>
+
+    <!-- LOADING -->
+    <div class="verify-loading" id="loadingSection">
+      <span class="loading-spinner">🔍</span>
+      <div class="loading-text" id="loadingText">AI sedang membaca bukti pembayaran...</div>
+      <div class="loading-sub" id="loadingSub">Harap tunggu sebentar</div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="result-box" id="resultBox">
+      <div class="result-header" id="resultHeader">
+        <div class="result-icon" id="resultIcon">✅</div>
+        <div>
+          <div class="result-title" id="resultTitle">PEMBAYARAN TERVERIFIKASI</div>
+          <div class="result-subtitle" id="resultSubtitle">Nominal sesuai, pembayaran diterima</div>
+        </div>
+      </div>
+      <div class="result-body">
+        <div class="result-row"><div class="result-key">Kode Order</div><div class="result-val" id="rOrderCode">–</div></div>
+        <div class="result-row"><div class="result-key">Nominal Diinput</div><div class="result-val" id="rNominalInput">–</div></div>
+        <div class="result-row"><div class="result-key">Nominal Terbaca AI</div><div class="result-val" id="rNominalAI">–</div></div>
+        <div class="result-row"><div class="result-key">Nama Pengirim</div><div class="result-val" id="rSender">–</div></div>
+        <div class="result-row"><div class="result-key">Metode Pembayaran</div><div class="result-val" id="rMethod">–</div></div>
+        <div class="result-row"><div class="result-key">Waktu Transaksi</div><div class="result-val" id="rTime">–</div></div>
+        <div class="result-row"><div class="result-key">Status Verifikasi</div><div class="result-val" id="rStatus">–</div></div>
+
+        <div class="confidence-wrap">
+          <div class="confidence-label">
+            <span>Tingkat Keyakinan AI</span>
+            <span id="confidencePct">0%</span>
+          </div>
+          <div class="confidence-bar">
+            <div class="confidence-fill" id="confidenceFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="ai-reasoning">
+          <div class="ai-reasoning-label">🤖 ANALISIS AI:</div>
+          <div class="ai-reasoning-text" id="aiReasoning">–</div>
+        </div>
+
+        <div class="result-actions">
+          <button class="btn-save" id="btnSave" onclick="saveResult()">💾 Simpan ke Admin</button>
+          <button class="btn-retry" onclick="resetForm()">🔄 Verifikasi Lagi</button>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- HISTORY -->
+    <div class="history-section">
+      <div class="section-title-sm">📂 Riwayat Verifikasi</div>
+      <div id="historyList"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================
+// STATE
+// ============================================
+let uploadedFile = null;
+let uploadedBase64 = null;
+let lastResult = null;
+const verifyHistory = JSON.parse(localStorage.getItem('mulihVerifyHistory') || '[]');
+
+// ============================================
+// UPLOAD HANDLING
+// ============================================
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+const uploadPreview = document.getElementById('uploadPreview');
+const previewImg = document.getElementById('previewImg');
+const verifyBtn = document.getElementById('verifyBtn');
+
+fileInput.addEventListener('change', (e) => handleFile(e.target.files[0]));
+
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast('⚠️ Hanya file gambar yang diterima!');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('⚠️ Ukuran file maksimal 10MB!');
+    return;
+  }
+
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    uploadedBase64 = e.target.result.split(',')[1];
+    previewImg.src = e.target.result;
+    uploadZone.style.display = 'none';
+    uploadPreview.style.display = 'block';
+    checkEnableVerify();
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearUpload() {
+  uploadedFile = null;
+  uploadedBase64 = null;
+  previewImg.src = '';
+  fileInput.value = '';
+  uploadZone.style.display = 'block';
+  uploadPreview.style.display = 'none';
+  checkEnableVerify();
+}
+
+function checkEnableVerify() {
+  const nominal = document.getElementById('nominalInput').value;
+  verifyBtn.disabled = !(uploadedBase64 && nominal && parseInt(nominal) > 0);
+}
+document.getElementById('nominalInput').addEventListener('input', checkEnableVerify);
+
+// ============================================
+// AI VERIFICATION
+// ============================================
+async function runVerification() {
+  if (!uploadedBase64) return;
+
+  const nominal = parseInt(document.getElementById('nominalInput').value);
+  const orderCode = document.getElementById('orderCodeInput').value.trim() || 'Tidak diisi';
+
+  if (!nominal || nominal <= 0) {
+    showToast('⚠️ Masukkan nominal pembayaran dulu!');
+    return;
+  }
+
+  // Show loading
+  document.getElementById('formSection').style.display = 'none';
+  document.getElementById('loadingSection').classList.add('show');
+  document.getElementById('resultBox').classList.remove('show');
+  setStep(2);
+
+  const loadingTexts = [
+    '🔍 AI sedang menganalisis gambar...',
+    '📖 Membaca nominal pembayaran...',
+    '🧠 Memverifikasi data transaksi...',
+    '✅ Hampir selesai...'
+  ];
+  let lt = 0;
+  const ltInterval = setInterval(() => {
+    if (lt < loadingTexts.length - 1) {
+      lt++;
+      document.getElementById('loadingText').textContent = loadingTexts[lt];
+    }
+  }, 2500);
+
+  try {
+    const prompt = `Kamu adalah sistem verifikasi pembayaran untuk kafe "Mulih Coffee" di Indonesia.
+
+Analisis gambar bukti pembayaran ini dan berikan respons HANYA dalam format JSON berikut (tidak ada teks lain):
+
+{
+  "verified": true/false,
+  "confidence": 0-100,
+  "nominal_terbaca": "nominal dalam gambar atau null jika tidak terlihat",
+  "nominal_sesuai": true/false,
+  "nama_pengirim": "nama pengirim atau null",
+  "metode_pembayaran": "transfer/qris/gopay/ovo/dana/bca/mandiri/bri/bni/lainnya",
+  "waktu_transaksi": "waktu dalam gambar atau null",
+  "status": "TERVERIFIKASI/PERLU_REVIEW/DITOLAK",
+  "alasan": "penjelasan singkat 1-2 kalimat mengapa diverifikasi/ditolak/perlu review",
+  "catatan": "catatan tambahan jika ada"
+}
+
+Data yang harus diverifikasi:
+- Nominal yang diklaim pelanggan: Rp${nominal.toLocaleString('id-ID')}
+- Kode Order: ${orderCode}
+
+Aturan verifikasi:
+1. Jika nominal dalam gambar sesuai (±Rp500 toleransi) dengan nominal klaim → verified: true
+2. Jika gambar tidak jelas/buram tapi terlihat seperti bukti transfer → status: PERLU_REVIEW
+3. Jika gambar bukan bukti pembayaran atau nominal tidak sesuai → verified: false, status: DITOLAK
+4. Confidence harus mencerminkan seberapa yakin kamu bisa membaca gambar
+
+PENTING: Respons hanya JSON, tidak ada penjelasan di luar JSON.`;
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: uploadedFile.type || 'image/jpeg',
+                data: uploadedBase64
+              }
+            },
+            { type: 'text', text: prompt }
+          ]
+        }]
+      })
+    });
+
+    clearInterval(ltInterval);
+
+    const data = await response.json();
+    const rawText = data.content?.map(c => c.text || '').join('') || '';
+
+    let result;
+    try {
+      const cleaned = rawText.replace(/```json|```/g, '').trim();
+      result = JSON.parse(cleaned);
+    } catch {
+      result = {
+        verified: false,
+        confidence: 30,
+        nominal_terbaca: null,
+        nominal_sesuai: false,
+        nama_pengirim: null,
+        metode_pembayaran: 'tidak diketahui',
+        waktu_transaksi: null,
+        status: 'PERLU_REVIEW',
+        alasan: 'Gambar sulit dibaca oleh AI. Mohon minta verifikasi manual dari admin.',
+        catatan: rawText.slice(0, 200)
+      };
+    }
+
+    lastResult = {
+      orderCode,
+      nominal,
+      result,
+      timestamp: Date.now(),
+      image: previewImg.src
+    };
+
+    showResult(lastResult);
+    setStep(3);
+
+  } catch (err) {
+    clearInterval(ltInterval);
+    showToast('❌ Gagal terhubung ke AI. Cek koneksi internet!');
+    document.getElementById('formSection').style.display = 'block';
+    document.getElementById('loadingSection').classList.remove('show');
+    setStep(1);
+  }
+}
+
+// ============================================
+// SHOW RESULT
+// ============================================
+function showResult(data) {
+  const { orderCode, nominal, result } = data;
+
+  document.getElementById('loadingSection').classList.remove('show');
+  const box = document.getElementById('resultBox');
+  box.classList.add('show');
+
+  const header = document.getElementById('resultHeader');
+  const icon = document.getElementById('resultIcon');
+  const title = document.getElementById('resultTitle');
+  const subtitle = document.getElementById('resultSubtitle');
+
+  if (result.status === 'TERVERIFIKASI') {
+    header.className = 'result-header success';
+    icon.textContent = '✅';
+    title.textContent = 'PEMBAYARAN TERVERIFIKASI!';
+    subtitle.textContent = 'Nominal sesuai — pembayaran diterima otomatis';
+  } else if (result.status === 'PERLU_REVIEW') {
+    header.className = 'result-header warning';
+    icon.textContent = '⚠️';
+    title.textContent = 'PERLU REVIEW MANUAL';
+    subtitle.textContent = 'AI kurang yakin — admin perlu verifikasi manual';
+  } else {
+    header.className = 'result-header fail';
+    icon.textContent = '❌';
+    title.textContent = 'PEMBAYARAN DITOLAK';
+    subtitle.textContent = 'Nominal tidak sesuai atau bukan bukti pembayaran valid';
+  }
+
+  document.getElementById('rOrderCode').textContent = orderCode;
+  document.getElementById('rNominalInput').textContent = `Rp${nominal.toLocaleString('id-ID')}`;
+
+  const nomAI = document.getElementById('rNominalAI');
+  if (result.nominal_terbaca) {
+    nomAI.textContent = result.nominal_terbaca;
+    nomAI.className = 'result-val ' + (result.nominal_sesuai ? 'green' : 'red');
+  } else {
+    nomAI.textContent = 'Tidak terbaca';
+    nomAI.className = 'result-val yellow';
+  }
+
+  document.getElementById('rSender').textContent = result.nama_pengirim || 'Tidak terdeteksi';
+  document.getElementById('rMethod').textContent = (result.metode_pembayaran || 'Tidak diketahui').toUpperCase();
+  document.getElementById('rTime').textContent = result.waktu_transaksi || 'Tidak terdeteksi';
+
+  const statusEl = document.getElementById('rStatus');
+  statusEl.textContent = result.status;
+  statusEl.className = 'result-val ' + (result.status === 'TERVERIFIKASI' ? 'green' : result.status === 'DITOLAK' ? 'red' : 'yellow');
+
+  // Confidence
+  const conf = result.confidence || 0;
+  document.getElementById('confidencePct').textContent = conf + '%';
+  const fill = document.getElementById('confidenceFill');
+  fill.style.width = conf + '%';
+  fill.className = 'confidence-fill' + (conf >= 70 ? '' : conf >= 40 ? ' medium' : ' low');
+
+  document.getElementById('aiReasoning').textContent = result.alasan + (result.catatan ? ` (${result.catatan})` : '');
+}
+
+// ============================================
+// SAVE RESULT
+// ============================================
+function saveResult() {
+  if (!lastResult) return;
+
+  // Save to verify history
+  verifyHistory.unshift({
+    orderCode: lastResult.orderCode,
+    nominal: lastResult.nominal,
+    status: lastResult.result.status,
+    confidence: lastResult.result.confidence,
+    timestamp: lastResult.timestamp
+  });
+  if (verifyHistory.length > 20) verifyHistory.pop();
+  localStorage.setItem('mulihVerifyHistory', JSON.stringify(verifyHistory));
+
+  // Also update order status in mulihOrders if exists
+  const orders = JSON.parse(localStorage.getItem('mulihOrders') || '[]');
+  const orderIdx = orders.findIndex(o => o.verifyCode === lastResult.orderCode || o.orderNo === lastResult.orderCode);
+  if (orderIdx > -1) {
+    orders[orderIdx].status = lastResult.result.status === 'TERVERIFIKASI' ? 'verified' : 'pending';
+    orders[orderIdx].adminNote = `[AI] ${lastResult.result.alasan}`;
+    orders[orderIdx].aiVerified = true;
+    orders[orderIdx].aiConfidence = lastResult.result.confidence;
+    localStorage.setItem('mulihOrders', JSON.stringify(orders));
+    showToast('✅ Status order berhasil diupdate di admin panel!');
+  } else {
+    showToast('💾 Hasil verifikasi disimpan ke riwayat!');
+  }
+
+  document.getElementById('btnSave').textContent = '✅ Tersimpan!';
+  document.getElementById('btnSave').style.background = '#888';
+  renderHistory();
+}
+
+// ============================================
+// RESET
+// ============================================
+function resetForm() {
+  document.getElementById('formSection').style.display = 'block';
+  document.getElementById('resultBox').classList.remove('show');
+  document.getElementById('loadingSection').classList.remove('show');
+  document.getElementById('btnSave').textContent = '💾 Simpan ke Admin';
+  document.getElementById('btnSave').style.background = '';
+  clearUpload();
+  document.getElementById('nominalInput').value = '';
+  document.getElementById('orderCodeInput').value = '';
+  lastResult = null;
+  setStep(1);
+  checkEnableVerify();
+  renderHistory();
+}
+
+// ============================================
+// STEPS
+// ============================================
+function setStep(n) {
+  [1,2,3].forEach(i => {
+    const el = document.getElementById('step' + i);
+    el.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+  });
+}
+
+// ============================================
+// RENDER HISTORY
+// ============================================
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const history = JSON.parse(localStorage.getItem('mulihVerifyHistory') || '[]');
+
+  if (!history.length) {
+    list.innerHTML = '<div class="history-empty">📭 Belum ada riwayat verifikasi</div>';
+    return;
+  }
+
+  list.innerHTML = `<div class="history-list">${history.slice(0, 8).map(h => `
+    <div class="history-item">
+      <div class="history-left">
+        <div class="history-code">${h.orderCode}</div>
+        <div class="history-time">${new Date(h.timestamp).toLocaleString('id-ID')}</div>
+      </div>
+      <div class="history-nominal">Rp${(h.nominal||0).toLocaleString('id-ID')}</div>
+      <div class="badge-sm ${h.status==='TERVERIFIKASI'?'badge-ok':h.status==='PERLU_REVIEW'?'badge-warn':'badge-fail'}">
+        ${h.status==='TERVERIFIKASI'?'✅ OK':h.status==='PERLU_REVIEW'?'⚠️ Review':'❌ Tolak'}
+      </div>
+    </div>
+  `).join('')}</div>`;
+}
+
+// ============================================
+// TOAST
+// ============================================
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+// INIT
+renderHistory();
+</script>
+</body>
+</html>
